@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.24.1 – 2026-11-30
+
+### Changed
+- "Total CSPs (Target)" now shows every CSP in the Calling Sheet (assigned to a DC or not), not just the ones currently assigned — an unassigned CSP still needs a visit, same denominator Overall % already used.
+
 ## 1.24.0 – 2026-11-30
 
 ### Changed

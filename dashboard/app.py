@@ -1263,19 +1263,20 @@ with tab_visits:
                 dc_names.sort(key=_rank_key)
 
                 if targets:
-                    total_target = sum(targets.get(dc, 0) for dc in dc_names)
+                    assigned_target = sum(targets.get(dc, 0) for dc in dc_names)
                     # Every visit this month counts here, whether or not its CSP is currently matched to a
                     # DC (matches the "Visit Done" tab's own total) -- the leaderboard below only shows the
                     # per-DC breakdown for the ones that ARE matched.
                     total_done = len(u_all)
-                    # SBI's 85% guideline is against the Calling Sheet's full CSP count, not just the ones
-                    # currently assigned to a DC -- an unassigned CSP doesn't get a free pass. Falls back to
-                    # the DC Visit App's assigned total if the Calling Sheet can't be reached right now.
-                    all_csps_total = sheet_totals.get("total") or total_target
+                    # Target = every CSP in the Calling Sheet, assigned to a DC or not -- an unassigned CSP
+                    # still needs a visit, it just doesn't show up under any one DC in the leaderboard below.
+                    # Falls back to the DC Visit App's own assigned total if the Calling Sheet can't be
+                    # reached right now.
+                    all_csps_total = sheet_totals.get("total") or assigned_target
                     overall_pct = round(total_done / all_csps_total * 100) if all_csps_total else 0
                     cols = st.columns(3, gap="small")
                     for col, card_html in zip(cols, [
-                        card("Total CSPs (Target)", total_target, "assigned across all DCs", "", "🎯"),
+                        card("Total CSPs (Target)", all_csps_total, "all CSPs, assigned or not", "", "🎯"),
                         card("Total Visited (Done)", total_done, "distinct CSPs visited this month", "green", "✅"),
                         card("Overall %", f"{overall_pct}%", f"of {all_csps_total} total CSPs · "
                              f"vs {TARGET_PCT}% SBI guideline", "green" if overall_pct >= TARGET_PCT else "red", "📊"),
