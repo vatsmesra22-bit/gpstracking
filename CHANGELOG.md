@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.24.0 – 2026-11-30
+
+### Changed
+- Calling Sheet snapshot (Total/Not assigned/Active/Inactive) and the SBI guideline's total-CSP denominator are now read live from the actual Google Sheet (CSV export, refreshes every 15 min) instead of a manually-updated one-time snapshot — found to disagree with the server's own daily Calling Sheet.xlsx copy by a meaningful margin (523 vs 567 total CSPs).
+
 ## 1.23.4 – 2026-11-27
 
 ### Changed

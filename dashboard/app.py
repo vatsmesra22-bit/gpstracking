@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import argparse
 import base64
+import csv
 import hashlib
 import hmac
 import html
@@ -622,12 +623,43 @@ def _target_pct() -> int:
 
 
 TARGET_PCT = _target_pct()
-# Calling Sheet snapshot, taken 27 Nov 2026 (manual, see CHANGELOG) -- the denominator for the SBI 85%
-# guideline is the full CSP count, not just the ones currently assigned to a DC.
-CALLING_SHEET_TOTAL_CSPS = 567
-CALLING_SHEET_NOT_ASSIGNED = 135
-CALLING_SHEET_ACTIVE = 486
-CALLING_SHEET_INACTIVE = 81
+
+# The hand-maintained Google Sheet behind the Calling Sheet -- same one the server-side DC sync job
+# reads from. Read live (CSV export, no auth needed -- the sheet is shared "anyone with the link"), not
+# via the server's own Calling Sheet.xlsx copy, which is only refreshed once a day and was found to
+# disagree with this sheet by a meaningful margin.
+CALLING_SHEET_GID_URL = ("https://docs.google.com/spreadsheets/d/1KHy7ejiUWZg9EQA0x4lm0axnVS5Hpiw1vLruc-0jSOg"
+                         "/export?format=csv&gid=1807123739")
+
+
+@st.cache_data(ttl=900, show_spinner=False)
+def calling_sheet_totals() -> dict[str, int]:
+    """Total / assigned / not-assigned / active / inactive CSP counts, read live from the Google Sheet.
+    Empty dict (all cards hidden) on any fetch/parse problem -- never a stale or made-up number."""
+    try:
+        with urllib.request.urlopen(CALLING_SHEET_GID_URL, timeout=20) as res:
+            text = res.read().decode("utf-8", errors="replace")
+        rows = list(csv.reader(io.StringIO(text)))
+        headers = rows[1]
+        dc_col = next(i for i, h in enumerate(headers) if h and "district coordinator" in h.lower())
+        status_col = next(i for i, h in enumerate(headers) if h and "terminal status" in h.lower())
+    except Exception:
+        return {}
+    total = assigned = active = inactive = 0
+    for r in rows[2:]:
+        if not r or not r[0].strip():
+            continue
+        total += 1
+        dc = r[dc_col].strip() if dc_col < len(r) else ""
+        if dc and dc != "TBA":
+            assigned += 1
+        status = r[status_col].strip() if status_col < len(r) else ""
+        if status == "Active":
+            active += 1
+        elif status == "Inactive":
+            inactive += 1
+    return {"total": total, "assigned": assigned, "not_assigned": total - assigned,
+            "active": active, "inactive": inactive}
 
 
 @st.cache_data(ttl=300, show_spinner=False)
@@ -1184,17 +1216,19 @@ with tab_visits:
                       if targets else
                       "Target isn't available yet (not signed in via the DC Visit App) — showing 'Done' only. "
                       "This only shows up when opened from inside the DC Visit App.")
-            with st.container(border=True):
-                box_title("📋 Calling Sheet (all CSPs)", "As of 27 Nov 2026 · updated manually, not live")
-                snap_cols = st.columns(4, gap="small")
-                for col, card_html in zip(snap_cols, [
-                    card("Total CSPs", CALLING_SHEET_TOTAL_CSPS, "in the Calling Sheet", "", "📋"),
-                    card("Not assigned", CALLING_SHEET_NOT_ASSIGNED, "no DC yet (TBA)", "red", "🔴"),
-                    card("Active", CALLING_SHEET_ACTIVE, "terminal status: active", "green", "✅"),
-                    card("Inactive", CALLING_SHEET_INACTIVE, "terminal status: inactive", "red", "⛔"),
-                ], strict=True):
-                    with col:
-                        st.markdown(card_html, unsafe_allow_html=True)
+            sheet_totals = calling_sheet_totals()
+            if sheet_totals:
+                with st.container(border=True):
+                    box_title("📋 Calling Sheet (all CSPs)", "Live from the Google Sheet · refreshes every 15 min")
+                    snap_cols = st.columns(4, gap="small")
+                    for col, card_html in zip(snap_cols, [
+                        card("Total CSPs", sheet_totals["total"], "in the Calling Sheet", "", "📋"),
+                        card("Not assigned", sheet_totals["not_assigned"], "no DC yet (TBA)", "red", "🔴"),
+                        card("Active", sheet_totals["active"], "terminal status: active", "green", "✅"),
+                        card("Inactive", sheet_totals["inactive"], "terminal status: inactive", "red", "⛔"),
+                    ], strict=True):
+                        with col:
+                            st.markdown(card_html, unsafe_allow_html=True)
 
             if u_all.empty:
                 st.info("No visits this month.")
@@ -1235,13 +1269,15 @@ with tab_visits:
                     # per-DC breakdown for the ones that ARE matched.
                     total_done = len(u_all)
                     # SBI's 85% guideline is against the Calling Sheet's full CSP count, not just the ones
-                    # currently assigned to a DC -- an unassigned CSP doesn't get a free pass.
-                    overall_pct = round(total_done / CALLING_SHEET_TOTAL_CSPS * 100) if CALLING_SHEET_TOTAL_CSPS else 0
+                    # currently assigned to a DC -- an unassigned CSP doesn't get a free pass. Falls back to
+                    # the DC Visit App's assigned total if the Calling Sheet can't be reached right now.
+                    all_csps_total = sheet_totals.get("total") or total_target
+                    overall_pct = round(total_done / all_csps_total * 100) if all_csps_total else 0
                     cols = st.columns(3, gap="small")
                     for col, card_html in zip(cols, [
                         card("Total CSPs (Target)", total_target, "assigned across all DCs", "", "🎯"),
                         card("Total Visited (Done)", total_done, "distinct CSPs visited this month", "green", "✅"),
-                        card("Overall %", f"{overall_pct}%", f"of {CALLING_SHEET_TOTAL_CSPS} total CSPs · "
+                        card("Overall %", f"{overall_pct}%", f"of {all_csps_total} total CSPs · "
                              f"vs {TARGET_PCT}% SBI guideline", "green" if overall_pct >= TARGET_PCT else "red", "📊"),
                     ], strict=True):
                         with col:
