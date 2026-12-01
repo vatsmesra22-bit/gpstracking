@@ -1097,7 +1097,6 @@ with tab_visits:
                     rows = [
                         ("Visits", m0["Visits"], m1["Visits"], True),
                         ("Distinct CSPs", m0["CSPs"], m1["CSPs"], True),
-                        ("Not completed (score 0)", m0["Score 0"], m1["Score 0"], False),
                         ("DCs who visited", m0["DCs"], m1["DCs"], True),
                         ("Average score", m0["Avg Score"], m1["Avg Score"], True),
                         (f"Score below {LOW_SCORE}", m0["Low Score"], m1["Low Score"], False),
@@ -1122,7 +1121,7 @@ with tab_visits:
                             f"<div class='cmp-row'><div class='cmp-label'>{label}</div>"
                             f"<div class='cmp-val new'>{v:g}</div><div class='cmp-val'>—</div></div>"
                             for label, v in [("Visits", m0["Visits"]), ("Distinct CSPs", m0["CSPs"]),
-                                             ("Not completed (score 0)", m0["Score 0"]), ("DCs who visited", m0["DCs"]),
+                                             ("DCs who visited", m0["DCs"]),
                                              ("Average score", m0["Avg Score"]),
                                              (f"Score below {LOW_SCORE}", m0["Low Score"])])
                         + "</div>", unsafe_allow_html=True)
@@ -1134,7 +1133,6 @@ with tab_visits:
                             "Period": [f"{a:%d %b} – {b:%d %b}"
                                        for a, b in zip(months["From"].iloc[2:], months["To"].iloc[2:], strict=True)],
                             "Visits": months["Visits"].iloc[2:], "Distinct CSPs": months["CSPs"].iloc[2:],
-                            "Not completed (score 0)": months["Score 0"].iloc[2:],
                             "DCs who visited": months["DCs"].iloc[2:], "Average score": months["Avg Score"].iloc[2:],
                             f"Score below {LOW_SCORE}": months["Low Score"].iloc[2:],
                         }), hide_index=True, width="stretch")
