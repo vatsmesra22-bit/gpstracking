@@ -1263,10 +1263,12 @@ with tab_visits:
                     prev_u = prev_once[prev_once["Visit Done"] != "No"]
                     prev_done_by_dc = prev_u.assign(_dc=prev_u["DC Name"]).groupby("_dc")["CSP Code"].nunique()
 
-                def _rank_key(name: str) -> float:
+                def _rank_key(name: str) -> tuple[int, float]:
                     done = int(done_by_dc.get(name, 0))
                     target = target_for(name)
-                    return -(done / target) if target else -(done + 1000)  # unmatched DCs sort last
+                    # Group 0 (has a Target) always sorts above group 1 (no Target yet) -- within a
+                    # group, highest % (or highest Done, for group 1) first.
+                    return (0, -(done / target)) if target else (1, -done)
 
                 dc_names.sort(key=_rank_key)
 
