@@ -346,8 +346,11 @@ st.markdown(f"""
   .cmp .cmp-val.new {{color:{PRIMARY};}}
   .cmp .cmp-row {{display:contents;}}
   .cmp .cmp-row:nth-child(even) .cmp-label, .cmp .cmp-row:nth-child(even) .cmp-val {{background:#FAFAFA;}}
-  .cmp .cmp-delta {{display:inline-block; margin-left:6px; font-size:0.72rem; font-weight:700;}}
-  .cmp .cmp-delta.up {{color:{FOREST};}} .cmp .cmp-delta.down {{color:{RED};}} .cmp .cmp-delta.flat {{color:{MUTED};}}
+  .cmp .cmp-delta {{display:inline-block; margin-left:6px; font-size:0.72rem; font-weight:700; padding:2px 8px;
+      border-radius:999px; vertical-align:middle;}}
+  .cmp .cmp-delta.up {{color:{FOREST}; background:color-mix(in srgb, {FOREST} 12%, white);}}
+  .cmp .cmp-delta.down {{color:{RED}; background:color-mix(in srgb, {RED} 10%, white);}}
+  .cmp .cmp-delta.flat {{color:{MUTED}; background:#F0ECE6;}}
 
 </style>""", unsafe_allow_html=True)
 
@@ -1078,7 +1081,7 @@ with tab_visits:
             ])
 
             with st.container(border=True):
-                box_title("📅 Monthly visits", "This month vs last month · older months in the expander below")
+                box_title("📅 Monthly Compare", "This month vs last month · older months in the expander below")
 
                 def _delta_chip(now, before, higher_is_better: bool = True) -> str:
                     if pd.isna(before) or pd.isna(now) or now == before:
