@@ -336,6 +336,18 @@ st.markdown(f"""
   .dcrow .dcpill.low {{color:{RED}; background:color-mix(in srgb, {RED} 10%, white);}}
   .dc-legend {{font-size:0.78rem; color:{MUTED}; margin:2px 0 10px;}}
   .dc-legend .mk {{display:inline-block; width:10px; border-top:2px dashed {MUTED}; margin:0 4px -3px;}}
+  .cmp {{display:grid; grid-template-columns:1.3fr 1fr 1fr; gap:4px 10px; align-items:center;}}
+  .cmp .cmp-h {{font-weight:800; color:{INK}; font-size:0.98rem; padding:4px 0 10px;}}
+  .cmp .cmp-h span {{display:block; font-weight:500; color:{MUTED}; font-size:0.74rem; margin-top:2px;}}
+  .cmp .cmp-h.new {{color:{PRIMARY};}}
+  .cmp .cmp-label {{color:{MUTED}; font-size:0.86rem; padding:8px 0;}}
+  .cmp .cmp-val {{font-weight:700; font-size:1.05rem; color:{INK}; text-align:center; padding:8px 0;
+      border-left:1px solid {BORDER};}}
+  .cmp .cmp-val.new {{color:{PRIMARY};}}
+  .cmp .cmp-row {{display:contents;}}
+  .cmp .cmp-row:nth-child(even) .cmp-label, .cmp .cmp-row:nth-child(even) .cmp-val {{background:#FAFAFA;}}
+  .cmp .cmp-delta {{display:inline-block; margin-left:6px; font-size:0.72rem; font-weight:700;}}
+  .cmp .cmp-delta.up {{color:{FOREST};}} .cmp .cmp-delta.down {{color:{RED};}} .cmp .cmp-delta.flat {{color:{MUTED};}}
 
 </style>""", unsafe_allow_html=True)
 
@@ -1066,31 +1078,63 @@ with tab_visits:
             ])
 
             with st.container(border=True):
-                box_title("📅 Monthly visits", "Newest month on top, older below · pick a month above to see its "
-                          "full details")
-                prev = months.shift(-1)  # the month before each row
+                box_title("📅 Monthly visits", "This month vs last month · older months in the expander below")
 
-                def change(now, before, word: str) -> str:
+                def _delta_chip(now, before, higher_is_better: bool = True) -> str:
                     if pd.isna(before) or pd.isna(now) or now == before:
-                        return "" if pd.isna(before) else f"= {word} same"
-                    return (f"{'▲' if now > before else '▼'} {abs(now - before):.0f} {word} "
-                            f"{'more' if now > before else 'less'}")
+                        return "<span class='cmp-delta flat'>— same</span>"
+                    up = now > before
+                    good = up if higher_is_better else not up
+                    cls = "up" if good else "down"
+                    arrow = "▲" if up else "▼"
+                    return f"<span class='cmp-delta {cls}'>{arrow} {abs(now - before):.0f}</span>"
 
-                st.dataframe(pd.DataFrame({
-                    "Month": months["Month"].map(month_name),
-                    "Period": [f"{a:%d %b} – {b:%d %b}"
-                                       for a, b in zip(months["From"], months["To"], strict=True)],
-                    "Visits": months["Visits"],
-                    "Distinct CSPs": months["CSPs"],
-                    "Not completed (score 0)": months["Score 0"],
-                    "DCs who visited": months["DCs"],
-                    "Average score": months["Avg Score"],
-                    f"Score below {LOW_SCORE}": months["Low Score"],
-                    "vs previous month": [
-                        " · ".join(x for x in (change(a, b, "visit"), change(c, d, "score")) if x) or "—"
-                        for a, b, c, d in zip(months["Visits"], prev["Visits"], months["Avg Score"], prev["Avg Score"],
-                                              strict=True)],
-                }), hide_index=True, width="stretch")
+                if len(months) >= 2:
+                    m0, m1 = months.iloc[0], months.iloc[1]
+                    rows = [
+                        ("Visits", m0["Visits"], m1["Visits"], True),
+                        ("Distinct CSPs", m0["CSPs"], m1["CSPs"], True),
+                        ("Not completed (score 0)", m0["Score 0"], m1["Score 0"], False),
+                        ("DCs who visited", m0["DCs"], m1["DCs"], True),
+                        ("Average score", m0["Avg Score"], m1["Avg Score"], True),
+                        (f"Score below {LOW_SCORE}", m0["Low Score"], m1["Low Score"], False),
+                    ]
+                    rows_html = "".join(
+                        f"<div class='cmp-row'><div class='cmp-label'>{label}</div>"
+                        f"<div class='cmp-val new'>{v0:g}{'' if pd.isna(v0) else ' ' + _delta_chip(v0, v1, better)}</div>"
+                        f"<div class='cmp-val'>{v1:g}</div></div>"
+                        for label, v0, v1, better in rows)
+                    st.markdown(
+                        "<div class='cmp'>"
+                        "<div class='cmp-h'></div>"
+                        f"<div class='cmp-h new'>{month_name[m0['Month']]}<span>{m0['From']:%d %b} – {m0['To']:%d %b}</span></div>"
+                        f"<div class='cmp-h'>{month_name[m1['Month']]}<span>{m1['From']:%d %b} – {m1['To']:%d %b}</span></div>"
+                        f"{rows_html}</div>", unsafe_allow_html=True)
+                else:
+                    m0 = months.iloc[0]
+                    st.markdown(
+                        f"<div class='cmp'><div class='cmp-h'></div><div class='cmp-h new'>{month_name[m0['Month']]}"
+                        f"<span>{m0['From']:%d %b} – {m0['To']:%d %b}</span></div><div class='cmp-h'>—</div>"
+                        + "".join(
+                            f"<div class='cmp-row'><div class='cmp-label'>{label}</div>"
+                            f"<div class='cmp-val new'>{v:g}</div><div class='cmp-val'>—</div></div>"
+                            for label, v in [("Visits", m0["Visits"]), ("Distinct CSPs", m0["CSPs"]),
+                                             ("Not completed (score 0)", m0["Score 0"]), ("DCs who visited", m0["DCs"]),
+                                             ("Average score", m0["Avg Score"]),
+                                             (f"Score below {LOW_SCORE}", m0["Low Score"])])
+                        + "</div>", unsafe_allow_html=True)
+
+                if len(months) > 2:
+                    with st.expander(f"Older months ({len(months) - 2} more)"):
+                        st.dataframe(pd.DataFrame({
+                            "Month": months["Month"].iloc[2:].map(month_name),
+                            "Period": [f"{a:%d %b} – {b:%d %b}"
+                                       for a, b in zip(months["From"].iloc[2:], months["To"].iloc[2:], strict=True)],
+                            "Visits": months["Visits"].iloc[2:], "Distinct CSPs": months["CSPs"].iloc[2:],
+                            "Not completed (score 0)": months["Score 0"].iloc[2:],
+                            "DCs who visited": months["DCs"].iloc[2:], "Average score": months["Avg Score"].iloc[2:],
+                            f"Score below {LOW_SCORE}": months["Low Score"].iloc[2:],
+                        }), hide_index=True, width="stretch")
                 if len(months) == 1:
                     st.caption("Only one month of data so far. As soon as next month's visit report arrives, it "
                                "will move to the top and this month will move down.")
