@@ -100,8 +100,8 @@ st.markdown(f"""
   .stApp p, .stApp li {{font-size:0.95rem;}}
   #MainMenu, footer, header [data-testid="stToolbar"] {{visibility: hidden;}}
   .stApp {{background:
-      radial-gradient(1200px 500px at 100% -10%, rgba(0,146,204,0.10), transparent 60%),
-      radial-gradient(900px 400px at -10% 10%, rgba(239,184,57,0.12), transparent 60%), #F6F2EC;}}
+      radial-gradient(1200px 500px at 100% -10%, rgba(0,146,204,0.06), transparent 60%),
+      radial-gradient(900px 400px at -10% 10%, rgba(239,184,57,0.06), transparent 60%), #FFFFFF;}}
   .block-container {{padding-top: 1.8rem; padding-bottom: 3rem; max-width: 1420px;}}
   @keyframes rise {{from {{opacity:0; transform:translateY(8px);}} to {{opacity:1; transform:none;}}}}
   @keyframes pulse {{0% {{box-shadow:0 0 0 0 rgba(74,222,128,0.7);}} 70% {{box-shadow:0 0 0 8px rgba(74,222,128,0);}}
