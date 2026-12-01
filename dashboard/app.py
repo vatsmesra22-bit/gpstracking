@@ -1085,7 +1085,7 @@ with tab_visits:
 
                 def _delta_chip(now, before, higher_is_better: bool = True) -> str:
                     if pd.isna(before) or pd.isna(now) or now == before:
-                        return "<span class='cmp-delta flat'>— same</span>"
+                        return ""
                     up = now > before
                     good = up if higher_is_better else not up
                     cls = "up" if good else "down"
