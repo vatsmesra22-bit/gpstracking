@@ -1,14 +1,14 @@
-username,dc_name
-BC1A853504,Sumit Kumar
-BC1A851719,Ajay Modgil
-BC1A853625,Biswajit Chakravarty
-BC1A852807,Mohd Nadeem
-BC1A857471,Balram Kumar Ray
-BC1A855398,Anish Kumar
-BC1A851552,Kavya Shukla
-BC1A856182,Ajay Kumar
-BC1A852773,Anil Kumar
-BC1A859396,Munna Pathak
-BC1A856172,Ravi Shankar
-BC1A858058,Ashutosh Pathak
-BC1A852217,Vijay Dhangar
+username,dc_name,target_alias
+BC1A853504,Sumit Kumar,
+BC1A851719,Ajay Modgil,
+BC1A853625,Biswajit Chakravarty,
+BC1A852807,Mohd Nadeem,Nadeem
+BC1A857471,Balram Kumar Ray,Balram
+BC1A855398,Anish Kumar,Anish
+BC1A851552,Kavya Shukla,
+BC1A856182,Ajay Kumar,
+BC1A852773,Anil Kumar,Anil Sharma
+BC1A859396,Munna Pathak,
+BC1A856172,Ravi Shankar,Ravi Shankar Kumar
+BC1A858058,Ashutosh Pathak,Ashutosh Pathak
+BC1A852217,Vijay Dhangar,Vijay

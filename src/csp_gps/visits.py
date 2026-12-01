@@ -52,6 +52,23 @@ def _load_users(path: Path | None) -> dict[str, str]:
         return {r["username"].strip(): r.get("dc_name", "").strip() for r in csv.DictReader(f) if r.get("username")}
 
 
+def load_target_alias_map(path: Path | None) -> dict[str, str]:
+    """DC Name (as used in config/dc_users.csv, i.e. the SBI report's own name) -> the name the DC Visit
+    App's live /dashboard/overview API uses for the same person's Target, when it's spelled differently
+    (optional `target_alias` column). Falls back to the DC Name itself when blank or the column is absent
+    -- used only to look up Target without changing who a visit is credited to."""
+    if not path or not path.exists():
+        return {}
+    with open(path, encoding="utf-8-sig", newline="") as f:
+        out = {}
+        for r in csv.DictReader(f):
+            name = r.get("dc_name", "").strip()
+            if not name:
+                continue
+            out[name] = r.get("target_alias", "").strip() or name
+        return out
+
+
 EKO_BC_CODES = ("1A85",)   # Eko's BC code: SBI's report lists every BC; only these rows are ours
 
 

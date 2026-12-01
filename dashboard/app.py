@@ -40,7 +40,7 @@ from csp_gps.uploads import (  # noqa: E402
     uploaded_reports,
     uploads_enabled,
 )
-from csp_gps.visits import LOW_SCORE, monthly_summary, visit_month  # noqa: E402
+from csp_gps.visits import LOW_SCORE, load_target_alias_map, monthly_summary, visit_month  # noqa: E402
 
 try:  # DASHBOARD_PASSWORD etc. live in .env on the server
     from dotenv import load_dotenv
@@ -1239,7 +1239,17 @@ with tab_visits:
                 # source of truth here; a name not yet in config/dc_users.csv shows as "Not Available".
                 real_dc = u_all["DC Name"]
                 done_by_dc = u_all.assign(_dc=real_dc).groupby("_dc")["CSP Code"].nunique()
-                dc_names = [d for d in (set(done_by_dc.index) | set(targets.keys())) if d]
+                # Target still comes from the DC Visit App, which may spell the same person's name
+                # differently (e.g. "Anil Sharma" there, "Anil Kumar" in the SBI report) -- this alias
+                # (config/dc_users.csv's target_alias column) is only to look up the right Target number,
+                # never to change who a visit is credited to.
+                alias_of = load_target_alias_map(PROJECT / "config" / "dc_users.csv")
+
+                def target_for(name: str) -> int | None:
+                    return targets.get(alias_of.get(name, name))
+
+                matched_target_names = {alias_of.get(name, name) for name in done_by_dc.index}
+                dc_names = [d for d in (set(done_by_dc.index) | (set(targets.keys()) - matched_target_names)) if d]
 
                 # Last month's done count per DC, for the "vs last month" column -- same logic as "Done" above,
                 # just against the previous month's data instead of the one currently picked above.
@@ -1253,13 +1263,13 @@ with tab_visits:
 
                 def _rank_key(name: str) -> float:
                     done = int(done_by_dc.get(name, 0))
-                    target = targets.get(name)
+                    target = target_for(name)
                     return -(done / target) if target else -(done + 1000)  # unmatched DCs sort last
 
                 dc_names.sort(key=_rank_key)
 
                 if targets:
-                    assigned_target = sum(targets.get(dc, 0) for dc in dc_names)
+                    assigned_target = sum(target_for(dc) or 0 for dc in dc_names)
                     # Every visit this month counts here, whether or not its CSP is currently matched to a
                     # DC (matches the "Visit Done" tab's own total) -- the leaderboard below only shows the
                     # per-DC breakdown for the ones that ARE matched.
@@ -1286,7 +1296,7 @@ with tab_visits:
                     rows_html = []
                     for rank, dc in enumerate(dc_names, start=1):
                         done = int(done_by_dc.get(dc, 0))
-                        target = targets.get(dc)
+                        target = target_for(dc)
                         initial = html.escape(dc[:1].upper())
                         name_html = (f"<span class='dcrank'>{rank}</span><span class='dcavatar'>{initial}</span>"
                                      f"{html.escape(dc)}")
