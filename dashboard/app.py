@@ -1133,28 +1133,29 @@ with tab_visits:
                         if csp_pick.selection.rows:
                             csp_history(str(vv.iloc[csp_pick.selection.rows[0]]["CSP Code"]))
 
-                with st.container(border=True):
-                    box_title("🔗 CSPs with complaints – did an app visit happen afterwards?",
-                              "Matches each complaint's CSP ID with the app's visit report")
-                    cmp_ = f[f["CSP"] != NOT_MENTIONED].drop_duplicates("CSP")
-                    in_period = cmp_[cmp_["Message Date"] <= max(u["Visit Date"])]
-                    done = in_period[in_period["App Visit"].notna()]
-                    not_done = in_period[in_period["App Visit"].isna()]
-                    st.markdown(
-                        f"<div class='split'><div class='yes'>✅ <b>App visit happened</b>"
-                        f"<div class='big' style='color:{FOREST}'>{len(done)}</div>"
-                        f"<div class='small-note'>CSPs visited in the app after the complaint</div></div>"
-                        f"<div class='no'>❌ <b>No app visit shown</b>"
-                        f"<div class='big' style='color:{RED}'>{len(not_done)}</div>"
-                        f"<div class='small-note'>not in the app report till {max(u['Visit Date']):%d %b} – "
-                        f"likely still failing</div></div></div>", unsafe_allow_html=True)
-                    link = pd.concat([not_done, done]).assign(
-                        Visit=lambda d: d["App Visit"].map(lambda x: f"✅ {x:%d %b}" if pd.notna(x) else "❌ Not in app"))
-                    st.dataframe(pd.DataFrame({
-                        "CSP": link["CSP"], "Complaint date": link["Message Date"], "Problem": link["Problem"],
-                        "Reported by": link["Reported By"], "App visit": link["Visit"], "Priority": link["Priority"],
-                    }), hide_index=True, width="stretch", height=min(380, 38 + 35 * len(link)),
-                        column_config={"Complaint date": DATE_COL})
+                if not EMBEDDED:
+                    with st.container(border=True):
+                        box_title("🔗 CSPs with complaints – did an app visit happen afterwards?",
+                                  "Matches each complaint's CSP ID with the app's visit report")
+                        cmp_ = f[f["CSP"] != NOT_MENTIONED].drop_duplicates("CSP")
+                        in_period = cmp_[cmp_["Message Date"] <= max(u["Visit Date"])]
+                        done = in_period[in_period["App Visit"].notna()]
+                        not_done = in_period[in_period["App Visit"].isna()]
+                        st.markdown(
+                            f"<div class='split'><div class='yes'>✅ <b>App visit happened</b>"
+                            f"<div class='big' style='color:{FOREST}'>{len(done)}</div>"
+                            f"<div class='small-note'>CSPs visited in the app after the complaint</div></div>"
+                            f"<div class='no'>❌ <b>No app visit shown</b>"
+                            f"<div class='big' style='color:{RED}'>{len(not_done)}</div>"
+                            f"<div class='small-note'>not in the app report till {max(u['Visit Date']):%d %b} – "
+                            f"likely still failing</div></div></div>", unsafe_allow_html=True)
+                        link = pd.concat([not_done, done]).assign(
+                            Visit=lambda d: d["App Visit"].map(lambda x: f"✅ {x:%d %b}" if pd.notna(x) else "❌ Not in app"))
+                        st.dataframe(pd.DataFrame({
+                            "CSP": link["CSP"], "Complaint date": link["Message Date"], "Problem": link["Problem"],
+                            "Reported by": link["Reported By"], "App visit": link["Visit"], "Priority": link["Priority"],
+                        }), hide_index=True, width="stretch", height=min(380, 38 + 35 * len(link)),
+                            column_config={"Complaint date": DATE_COL})
 
                 c1, c2 = st.columns(2, gap="medium")
                 with c1, st.container(border=True):
@@ -1171,20 +1172,22 @@ with tab_visits:
                                    + ", ".join(sorted(low["CSP Code"].astype(str))[:12])
                                    + (" …" if len(low) > 12 else ""))
 
-                with st.container(border=True):
-                    box_title("📋 Saare app visits", "From the SBI CSP Visit App report")
-                    vq = st.text_input("Search visits", placeholder="🔍 CSP code, circle, DC user…",
-                                       label_visibility="collapsed")
-                    vt = visits if not vq else visits[visits.astype(str).apply(
-                        lambda c: c.str.contains(vq, case=False, regex=False)).any(axis=1)]
-                    vview = vt[["CSP Code", "Visit Date", "Circle", "Branch Code", "DC User", "DC Name", "Visit Score",
-                                "Visit Done", "Compliance Completed", "Closures Completed", "Duplicate Row"]]
-                    st.dataframe(vview, hide_index=True, width="stretch", height=420,
-                                 column_config={"Visit Date": st.column_config.DateColumn(format="DD MMM YYYY"),
-                                                "Visit Score": st.column_config.ProgressColumn(
-                                                    min_value=0, max_value=100, format="%d")})
-                    st.download_button("⬇ Visits Excel", to_excel(vview, "App Visits"), "csp_app_visits.xlsx",
-                                       mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+                if not EMBEDDED:
+                    with st.container(border=True):
+                        box_title("📋 Saare app visits", "From the SBI CSP Visit App report")
+                        vq = st.text_input("Search visits", placeholder="🔍 CSP code, circle, DC user…",
+                                           label_visibility="collapsed")
+                        vt = visits if not vq else visits[visits.astype(str).apply(
+                            lambda c: c.str.contains(vq, case=False, regex=False)).any(axis=1)]
+                        vview = vt[["CSP Code", "Visit Date", "Circle", "Branch Code", "DC User", "DC Name",
+                                    "Visit Score", "Visit Done", "Compliance Completed", "Closures Completed",
+                                    "Duplicate Row"]]
+                        st.dataframe(vview, hide_index=True, width="stretch", height=420,
+                                     column_config={"Visit Date": st.column_config.DateColumn(format="DD MMM YYYY"),
+                                                    "Visit Score": st.column_config.ProgressColumn(
+                                                        min_value=0, max_value=100, format="%d")})
+                        st.download_button("⬇ Visits Excel", to_excel(vview, "App Visits"), "csp_app_visits.xlsx",
+                                           mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
 
         # --- sub-tab 2: visits the app recorded but did not count (lat/long too far from the CSP) -------------
         with va_notdone:
