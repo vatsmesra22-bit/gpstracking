@@ -21,7 +21,7 @@ from pathlib import Path
 import pandas as pd
 
 from .locations import is_location_list
-from .visits import COLUMN_ALIASES, read_visit_sheet
+from .visits import COLUMN_ALIASES, EKO_BC_CODES, keep_bc_codes, read_visit_sheet
 
 log = logging.getLogger(__name__)
 
@@ -105,6 +105,16 @@ def save_upload(name: str, data: bytes, input_dir: Path) -> UploadResult:
         if not _looks_like_visit_report(safe, data):
             return UploadResult(safe, False, "This doesn't look like an SBI visit report ('CSP Code', 'Visit Date' and 'Visit Score' columns not found).")
         dest_dir, kind = input_dir / "visit_reports", "Visit report"
+        # SBI's export covers every BC: store only Eko's rows, so big files stay small and never mix in others
+        frame = (pd.read_csv(io.BytesIO(data), dtype=str) if suffix == ".csv"
+                 else read_visit_sheet(io.BytesIO(data)))
+        eko, other = keep_bc_codes(frame)
+        if eko.empty:
+            return UploadResult(safe, False, f"No Eko rows (BC code {', '.join(EKO_BC_CODES)}) in this visit report.")
+        if other:
+            data = eko.to_csv(index=False).encode("utf-8-sig")
+            safe, suffix = f"{Path(safe).stem}.csv", ".csv"
+            kind = f"Visit report ({len(eko):,} Eko rows kept, {other:,} other-BC rows skipped)"
     else:
         return UploadResult(safe, False, "Only .zip / .txt (WhatsApp) or .xlsx / .xls / .csv (visit report / CSP location list) are accepted.")
 

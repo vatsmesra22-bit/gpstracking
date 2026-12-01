@@ -455,3 +455,21 @@ def test_wrong_visit_file_can_be_taken_out(tmp_path):
     assert uploaded_reports(tmp_path) == ["Visit report Nov.xlsx"]
     assert remove_report("Visit report Nov.xlsx", tmp_path).ok
     assert uploaded_reports(tmp_path) == [] and any((tmp_path / "removed_uploads").iterdir())   # moved, not deleted
+
+
+def test_visit_reports_keep_only_eko_bc_code(tmp_path):
+    from csp_gps.uploads import save_upload
+    from csp_gps.visits import done_csps, load_visit_reports
+
+    rows = (b"CSP Code,BC code,Circle Name,Link Branch Code,Visit Date,Visit Score,Compliance Completed,Closures Completed,username\n"
+            b"1A850001,1A85, PATNA ,1,02-11-2026,90,NO,NO,BC1\n"
+            b"1A990001,1A99, KOLKATA ,2,02-11-2026,95,NO,NO,X1\n"
+            b"1A850002,1A85, PATNA ,3,13-11-2026,0,NO,NO,BC1\n"
+            b"1A850002,1A85, PATNA ,3,13-11-2026,88,NO,NO,BC1\n")
+    r = save_upload("dashboard-report.csv", rows, tmp_path / "input")
+    assert r.ok and "1 other-BC" in r.message
+    assert not save_upload("other.csv", rows.replace(b",1A85,", b",1A77,"), tmp_path / "x").ok   # no Eko rows
+    v, _ = load_visit_reports(tmp_path / "input" / "visit_reports", tmp_path)
+    assert set(v["CSP Code"]) == {"1A850001", "1A850002"}
+    assert str(v["Visit Date"].min()) == "2026-11-02" and str(v["Visit Date"].max()) == "2026-11-13"   # day first
+    assert len(done_csps(v)) == 2                       # the 88 row counts, not the repeated 0

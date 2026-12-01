@@ -52,8 +52,23 @@ def _load_users(path: Path | None) -> dict[str, str]:
         return {r["username"].strip(): r.get("dc_name", "").strip() for r in csv.DictReader(f) if r.get("username")}
 
 
-def load_visit_reports(folder: Path, project_dir: Path, users_csv: Path | None = None) -> tuple[pd.DataFrame, list[dict]]:
-    """Read every .xlsx/.csv in `folder`. Returns (visits, failures)."""
+EKO_BC_CODES = ("1A85",)   # Eko's BC code: SBI's report lists every BC; only these rows are ours
+
+
+def keep_bc_codes(frame: pd.DataFrame, bc_codes=EKO_BC_CODES) -> tuple[pd.DataFrame, int]:
+    """Rows whose BC Code is one of `bc_codes`, and how many other rows were dropped.
+    A report without a BC Code column is kept whole (older Eko-only exports)."""
+    col = next((c for c in frame.columns if str(c).strip().lower() == "bc code"), None)
+    if col is None or not bc_codes:
+        return frame, 0
+    wanted = {str(b).strip().upper() for b in bc_codes}
+    keep = frame[col].astype(str).str.strip().str.upper().isin(wanted)
+    return frame[keep], int((~keep).sum())
+
+
+def load_visit_reports(folder: Path, project_dir: Path, users_csv: Path | None = None,
+                       bc_codes=EKO_BC_CODES) -> tuple[pd.DataFrame, list[dict]]:
+    """Read every .xlsx/.csv in `folder`, keeping only rows of `bc_codes`. Returns (visits, failures)."""
     frames, failed = [], []
     if not folder.exists():
         return pd.DataFrame(columns=VISIT_COLUMNS), failed
@@ -73,6 +88,12 @@ def load_visit_reports(folder: Path, project_dir: Path, users_csv: Path | None =
         missing = {"CSP Code", "Visit Date"} - set(raw.columns)
         if missing:
             failed.append({"file": rel, "error": f"missing columns: {', '.join(sorted(missing))}"})
+            continue
+        raw, other = keep_bc_codes(raw, bc_codes)
+        if other:
+            log.info("Visit report %s: %d row(s) of other BC codes skipped (keeping %s)", rel, other, ", ".join(bc_codes))
+        if raw.empty:
+            failed.append({"file": rel, "error": f"no rows for BC code {', '.join(bc_codes)}"})
             continue
         raw["Source File"] = rel
         frames.append(raw)

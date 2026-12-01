@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.25.0 – 2026-12-01 – Eko rows only
+
+### Changed
+- SBI visit reports keep only **Eko's BC code (1A85)**. SBI's full export lists every BC (e.g. November: 48,489 rows
+  from 68 BCs, of which 306 are Eko's). The upload box now stores only the Eko rows, says how many other-BC rows it
+  skipped, and rejects a file with no Eko rows. The loader applies the same filter. Reports without a BC Code column
+  are kept whole. The code list is `EKO_BC_CODES` in `visits.py`.
+
 ## 1.24.1 – 2026-11-30
 
 ### Changed
