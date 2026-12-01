@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.25.1 – 2026-12-01
+
+### Changed
+- Calling Sheet cards re-read the Google Sheet every minute (was every 15 minutes), show the time of the last read,
+  and have a 🔄 Refresh button that reads the sheet again at once.
+
 ## 1.25.0 – 2026-12-01 – Eko rows only
 
 ### Changed

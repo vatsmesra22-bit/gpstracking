@@ -647,8 +647,8 @@ CALLING_SHEET_GID_URL = ("https://docs.google.com/spreadsheets/d/1KHy7ejiUWZg9EQ
                          "/export?format=csv&gid=1807123739")
 
 
-@st.cache_data(ttl=900, show_spinner=False)
-def calling_sheet_totals() -> dict[str, int]:
+@st.cache_data(ttl=60, show_spinner=False)   # re-read the sheet at most once a minute, so edits show up quickly
+def calling_sheet_totals() -> dict:
     """Total / assigned / not-assigned / active / inactive CSP counts, read live from the Google Sheet.
     Empty dict (all cards hidden) on any fetch/parse problem -- never a stale or made-up number."""
     try:
@@ -674,7 +674,8 @@ def calling_sheet_totals() -> dict[str, int]:
         elif status == "Inactive":
             inactive += 1
     return {"total": total, "assigned": assigned, "not_assigned": total - assigned,
-            "active": active, "inactive": inactive}
+            "active": active, "inactive": inactive,
+            "read_at": pd.Timestamp.now(tz="Asia/Kolkata").strftime("%d %b, %H:%M")}
 
 
 @st.cache_data(ttl=300, show_spinner=False)
@@ -1266,7 +1267,14 @@ with tab_visits:
             sheet_totals = calling_sheet_totals()
             if sheet_totals:
                 with st.container(border=True):
-                    box_title("📋 Calling Sheet (all CSPs)", "Live from the Google Sheet · refreshes every 15 min")
+                    head, btn = st.columns([5, 1], vertical_alignment="center")
+                    with head:
+                        box_title("📋 Calling Sheet (all CSPs)",
+                                  f"Live from the Google Sheet · re-read every minute · last read {sheet_totals['read_at']}")
+                    if btn.button("🔄 Refresh", key="calling_refresh", width="stretch",
+                                  help="Read the Google Sheet again right now"):
+                        calling_sheet_totals.clear()
+                        st.rerun()
                     snap_cols = st.columns(4, gap="small")
                     for col, card_html in zip(snap_cols, [
                         card("Total CSPs", sheet_totals["total"], "in the Calling Sheet", "", "📋"),
