@@ -1248,8 +1248,10 @@ with tab_visits:
                 def target_for(name: str) -> int | None:
                     return targets.get(alias_of.get(name, name))
 
-                matched_target_names = {alias_of.get(name, name) for name in done_by_dc.index}
-                dc_names = [d for d in (set(done_by_dc.index) | (set(targets.keys()) - matched_target_names)) if d]
+                # Only DCs the SBI report itself knows about (config/dc_users.csv) -- a DC Visit App
+                # entry with no SBI counterpart (e.g. not yet given a visit account) is left out rather
+                # than shown as a stray, Target-only, always-0 row.
+                dc_names = [d for d in (set(alias_of.keys()) | set(done_by_dc.index)) if d]
 
                 # Last month's done count per DC, for the "vs last month" column -- same logic as "Done" above,
                 # just against the previous month's data instead of the one currently picked above.
