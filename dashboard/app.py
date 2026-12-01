@@ -927,10 +927,10 @@ f = f.sort_values(["_rank", "Message Date"])
 open_ = f["Status"].isin(["Pending", "Escalated"])
 
 if EMBEDDED:
-    # Inside the DC Visit dashboard only these three are shown (App Visits opens first); the
-    # other tabs render into a hidden box.
-    tab_visits, tab_home, tab_list = st.tabs(["🗓 App Visits", "🏠 Overview", "📋 Complaints"])
-    tab_agent = tab_locations = tab_photos = st.container(key="embed_hidden")
+    # Inside the DC Visit dashboard, App Visits is the only thing shown -- relabelled "Overview" since
+    # it's now the sole tab. The real Overview (complaint triage) and Complaints render into a hidden box.
+    (tab_visits,) = st.tabs(["🏠 Overview"])
+    tab_home = tab_agent = tab_list = tab_locations = tab_photos = st.container(key="embed_hidden")
     st.markdown("<style>.st-key-embed_hidden{display:none !important;}</style>", unsafe_allow_html=True)
 else:
     tab_home, tab_agent, tab_list, tab_visits, tab_locations, tab_photos = st.tabs(
